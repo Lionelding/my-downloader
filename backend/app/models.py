@@ -21,6 +21,8 @@ class ProbeResult(BaseModel):
     # True/False only for sites that use browser cookies (Bilibili);
     # null where the concept doesn't apply.
     cookies_found: bool | None = None
+    # Set when the link is a playlist; the probe describes its first entry.
+    playlist_count: int | None = None
 
 
 class DownloadRequest(BaseModel):

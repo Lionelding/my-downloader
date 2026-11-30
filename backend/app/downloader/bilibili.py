@@ -10,6 +10,12 @@ same code simply sees more formats.
 If cookie extraction fails (Chrome not installed, Keychain access denied),
 we retry without cookies, so Bilibili keeps working at the resolutions
 available to logged-out users.
+
+Downloads go out as ranged requests (``http_chunk_size``): some of Bilibili's
+CDN mirrors (seen on upos-sz-mirrorcosov.bilivideo.com) answer "HTTP Error
+567" to a GET with no Range header, which is what yt-dlp sends by default.
+Which mirror a stream lands on changes per request, so without this the
+failure looks random.
 """
 
 from pathlib import Path
@@ -18,12 +24,17 @@ from .base import ProgressCallback
 from .ytdlp import YtDlpDownloader
 
 COOKIES_BROWSER = "chrome"
+HTTP_CHUNK_SIZE = 10 * 1024 * 1024
+
+_BASE_OPTS = {"http_chunk_size": HTTP_CHUNK_SIZE}
 
 
 class BilibiliDownloader(YtDlpDownloader):
     def __init__(self) -> None:
-        super().__init__(extra_opts={"cookiesfrombrowser": (COOKIES_BROWSER,)})
-        self._without_cookies = YtDlpDownloader()
+        super().__init__(
+            extra_opts={**_BASE_OPTS, "cookiesfrombrowser": (COOKIES_BROWSER,)}
+        )
+        self._without_cookies = YtDlpDownloader(extra_opts=_BASE_OPTS)
 
     def probe(self, url: str) -> dict:
         try:

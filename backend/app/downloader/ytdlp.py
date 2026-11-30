@@ -11,7 +11,16 @@ from .base import (
     require_ffmpeg,
 )
 
-_QUIET_OPTS = {"quiet": True, "no_warnings": True, "noplaylist": True}
+# noplaylist only helps for "watch?v=…&list=…" links. A bare playlist URL has
+# no single video to fall back to, so yt-dlp would resolve every entry —
+# minutes of waiting on a long list. playlist_items caps that at the first one,
+# which is all this app downloads.
+_QUIET_OPTS = {
+    "quiet": True,
+    "no_warnings": True,
+    "noplaylist": True,
+    "playlist_items": "1",
+}
 
 
 class YtDlpDownloader(SiteDownloader):
@@ -23,8 +32,13 @@ class YtDlpDownloader(SiteDownloader):
     def probe(self, url: str) -> dict:
         with YoutubeDL({**_QUIET_OPTS, **self._extra_opts}) as ydl:
             info = ydl.extract_info(url, download=False)
+        playlist_count = None
         if info.get("_type") == "playlist":
-            info = info["entries"][0]
+            entries = list(info.get("entries") or [])
+            if not entries:
+                raise RuntimeError("That playlist has no playable videos")
+            playlist_count = info.get("playlist_count") or len(entries)
+            info = entries[0]
 
         heights = sorted(
             {
@@ -42,6 +56,7 @@ class YtDlpDownloader(SiteDownloader):
             "thumbnail": info.get("thumbnail"),
             "video_qualities": [f"{h}p" for h in heights][:8],
             "audio_qualities": list(AUDIO_QUALITIES),
+            "playlist_count": playlist_count,
         }
 
     def download(

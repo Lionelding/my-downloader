@@ -193,6 +193,12 @@ export default function ResultPage() {
                 .filter(Boolean)
                 .join(' · ')}
             </p>
+            {media.playlist_count > 1 && (
+              <p className="notice">
+                Playlist of {media.playlist_count} — this downloads the first
+                item only.
+              </p>
+            )}
             <SiteBadges active={media.site} />
           </section>
 
